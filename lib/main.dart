@@ -92,6 +92,13 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  Future<void> cancelNativeAzanAlarm(String prayer, DateTime time) async {
+    await platform.invokeMethod('cancelAzanAlarm', {
+      'prayer': prayer,
+      'timestamp': time.millisecondsSinceEpoch,
+    });
+  }
+
   void startClock() {
     clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       calculateNextPrayer();
@@ -296,6 +303,12 @@ class _HomePageState extends State<HomePage> {
               },
               child: const Text('AZAN TEST'),
             ),
+            ElevatedButton(
+              onPressed: () async {
+                await platform.invokeMethod('stopAzan');
+              },
+              child: const Text('Azan stoppen'),
+            ),
 
             const SizedBox(height: 16),
 
@@ -355,9 +368,27 @@ class _HomePageState extends State<HomePage> {
           ),
           Switch(
             value: azanEnabled[p] ?? true,
-            onChanged: (v) {
+            onChanged: (v) async {
               setState(() => azanEnabled[p] = v);
-              saveAzan(p, v);
+              await saveAzan(p, v);
+
+              final t = today?[p]?.split(':');
+              if (t == null) return;
+
+              final now = DateTime.now();
+              final time = DateTime(
+                now.year,
+                now.month,
+                now.day,
+                int.parse(t[0]),
+                int.parse(t[1]),
+              );
+
+              if (!v) {
+                await cancelNativeAzanAlarm(p, time);
+              } else if (time.isAfter(now)) {
+                await setNativeAzanAlarm(time);
+              }
             },
           ),
         ],

@@ -5,8 +5,9 @@ import android.content.Intent
 import android.media.MediaPlayer
 import android.os.Build
 import android.os.IBinder
-
+const val ACTION_STOP = "STOP_AZAN"
 class AzanService : Service() {
+
 
     private lateinit var player: MediaPlayer
 
@@ -47,4 +48,13 @@ class AzanService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    if (intent?.action == ACTION_STOP) {
+        stopSelf()
+        return START_NOT_STICKY
+    }
+    return START_STICKY
+}
+
 }
