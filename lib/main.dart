@@ -17,6 +17,24 @@ void main() async {
   runApp(const MyApp());
 }
 
+const Map<String, String> prayerArabic = {
+  'Fajr': 'الفجر',
+  'Shuruq': 'الشروق',
+  'Zuhr': 'الظهر',
+  'Asr': 'العصر',
+  'Maghrib': 'المغرب',
+  'Isha': 'العشاء',
+};
+
+const Map<String, int> prayerIds = {
+  'Fajr': 1,
+  'Shuruq': 2,
+  'Zuhr': 3,
+  'Asr': 4,
+  'Maghrib': 5,
+  'Isha': 6,
+};
+
 /// ================= APP ROOT =================
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
@@ -92,11 +110,8 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Future<void> cancelNativeAzanAlarm(String prayer, DateTime time) async {
-    await platform.invokeMethod('cancelAzanAlarm', {
-      'prayer': prayer,
-      'timestamp': time.millisecondsSinceEpoch,
-    });
+  Future<void> cancelNativeAzanAlarm(String prayer) async {
+    await platform.invokeMethod('cancelAzanAlarm', {'id': prayerIds[prayer]});
   }
 
   void startClock() {
@@ -124,7 +139,7 @@ class _HomePageState extends State<HomePage> {
 
       if (prayerTime.isAfter(now)) {
         setState(() {
-          nextPrayer = '${e.key} um ${e.value}';
+          nextPrayer = '${prayerArabic[e.key]} – ${e.value}';
           remaining = prayerTime.difference(now);
         });
         return;
@@ -216,7 +231,7 @@ class _HomePageState extends State<HomePage> {
       );
 
       if (time.isAfter(now)) {
-        await setNativeAzanAlarm(time);
+        await setNativeAzanAlarm(entry.key, time);
       }
     }
   }
@@ -262,12 +277,12 @@ class _HomePageState extends State<HomePage> {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            Text('Aktuelle Zeit: ${TimeOfDay.now().format(context)}'),
+            Text('الوقت الحالي: ${TimeOfDay.now().format(context)}'),
             const SizedBox(height: 8),
-            Text('Nächstes Gebet: $nextPrayer'),
+            Text('الصلاة القادمة: $nextPrayer'),
             const SizedBox(height: 8),
             Text(
-              'Verbleibend: '
+              'الوقت المتبقي: '
               '${remaining.inHours.toString().padLeft(2, '0')}:'
               '${(remaining.inMinutes % 60).toString().padLeft(2, '0')}:'
               '${(remaining.inSeconds % 60).toString().padLeft(2, '0')}',
@@ -285,7 +300,14 @@ class _HomePageState extends State<HomePage> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('AzanLu')),
+      appBar: AppBar(
+        centerTitle: true,
+        title: const Text(
+          'AzanLu',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+      ),
+
       body: GestureDetector(
         onTap: () => setState(() => showMoreDays = false),
         child: ListView(
@@ -301,13 +323,13 @@ class _HomePageState extends State<HomePage> {
               onPressed: () async {
                 await platform.invokeMethod('playAzan');
               },
-              child: const Text('AZAN TEST'),
+              child: const Text('اختبار الأذان'),
             ),
             ElevatedButton(
               onPressed: () async {
                 await platform.invokeMethod('stopAzan');
               },
-              child: const Text('Azan stoppen'),
+              child: const Text('إيقاف الأذان'),
             ),
 
             const SizedBox(height: 16),
@@ -316,7 +338,7 @@ class _HomePageState extends State<HomePage> {
             if (!showMoreDays)
               ElevatedButton(
                 onPressed: () => setState(() => showMoreDays = true),
-                child: const Text('Alle Zeiten anzeigen'),
+                child: const Text('عرض جميع الأوقات'),
               ),
 
             if (showMoreDays) ...laterDays.map((d) => dayRow(d)),
@@ -347,10 +369,10 @@ class _HomePageState extends State<HomePage> {
       padding: EdgeInsets.all(8),
       child: Row(
         children: [
-          Expanded(child: Text('Gebet')),
-          Expanded(child: Text('Heute', textAlign: TextAlign.center)),
-          Expanded(child: Text('Morgen', textAlign: TextAlign.center)),
-          SizedBox(width: 60, child: Text('Azan')),
+          Expanded(child: Text('الصلاة')),
+          Expanded(child: Text('اليوم', textAlign: TextAlign.center)),
+          Expanded(child: Text('غداً', textAlign: TextAlign.center)),
+          SizedBox(width: 60, child: Text('الأذان')),
         ],
       ),
     );
@@ -361,7 +383,7 @@ class _HomePageState extends State<HomePage> {
       padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
       child: Row(
         children: [
-          Expanded(child: Text(p)),
+          Expanded(child: Text(prayerArabic[p] ?? p)),
           Expanded(child: Text(today?[p] ?? '', textAlign: TextAlign.center)),
           Expanded(
             child: Text(tomorrow?[p] ?? '', textAlign: TextAlign.center),
@@ -385,9 +407,9 @@ class _HomePageState extends State<HomePage> {
               );
 
               if (!v) {
-                await cancelNativeAzanAlarm(p, time);
+                await cancelNativeAzanAlarm(p);
               } else if (time.isAfter(now)) {
-                await setNativeAzanAlarm(time);
+                await setNativeAzanAlarm(p, time);
               }
             },
           ),
@@ -417,9 +439,11 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Future<void> setNativeAzanAlarm(DateTime time) async {
+  Future<void> setNativeAzanAlarm(String prayer, DateTime time) async {
     await platform.invokeMethod('setAzanAlarm', {
+      'id': prayerIds[prayer],
       'timestamp': time.millisecondsSinceEpoch,
+      'prayer': prayer, // 👈 WICHTIG
     });
   }
 }

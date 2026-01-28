@@ -18,7 +18,12 @@ class AzanReceiver : BroadcastReceiver() {
     }
 
     // ▶️ NORMALER AZAN-START
-    val serviceIntent = Intent(context, AzanService::class.java)
+    val prayer = intent.getStringExtra("prayer") ?: "Gebet"
+
+    val serviceIntent = Intent(context, AzanService::class.java).apply {
+        putExtra("prayer", prayer)
+    }
+
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         context.startForegroundService(serviceIntent)

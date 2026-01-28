@@ -30,8 +30,10 @@ class MainActivity : FlutterActivity() {
 
                     // ⏰ AUTOMATISCH
                     "setAzanAlarm" -> {
+                        val id = call.argument<Int>("id")!!
                         val timestamp = call.argument<Long>("timestamp")!!
-                        setAzanAlarm(timestamp)
+                        val prayer = call.argument<String>("prayer")!!
+                        setAzanAlarm(id, timestamp, prayer)
                         result.success(null)
                     }
 
@@ -40,19 +42,27 @@ class MainActivity : FlutterActivity() {
                         stopAzan()
                         result.success(null)
                     }
+                    "cancelAzanAlarm" -> {
+                        val id = call.argument<Int>("id")!!
+                        cancelAzanAlarm(id)
+                        result.success(null)
+                    }
 
                     else -> result.notImplemented()
                 }
             }
     }
 
-    private fun setAzanAlarm(timestamp: Long) {
+    private fun setAzanAlarm(id: Int, timestamp: Long, prayer: String) {
         val alarmManager = getSystemService(ALARM_SERVICE) as AlarmManager
 
-        val intent = Intent(this, AzanReceiver::class.java)
+        val intent = Intent(this, AzanReceiver::class.java).apply {
+            putExtra("prayer", prayer)
+        }
+
         val pendingIntent = PendingIntent.getBroadcast(
             this,
-            timestamp.toInt(),
+            id, // ✅ FESTE ID
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -63,6 +73,20 @@ class MainActivity : FlutterActivity() {
             pendingIntent
         )
     }
+    private fun cancelAzanAlarm(id: Int) {
+    val alarmManager = getSystemService(ALARM_SERVICE) as AlarmManager
+
+    val intent = Intent(this, AzanReceiver::class.java)
+    val pendingIntent = PendingIntent.getBroadcast(
+        this,
+        id,
+        intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    alarmManager.cancel(pendingIntent)
+}
+
 
     private fun stopAzan() {
         val intent = Intent(this, AzanService::class.java)
