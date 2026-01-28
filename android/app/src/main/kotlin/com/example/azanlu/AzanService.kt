@@ -23,12 +23,31 @@ class AzanService : Service() {
             val manager = getSystemService(NotificationManager::class.java)
             manager.createNotificationChannel(channel)
         }
+        val stopIntent = Intent(this, AzanReceiver::class.java).apply {
+            action = ACTION_STOP
+        }
 
-        val notification = Notification.Builder(this, "azan_channel")
-            .setContentTitle("Azan")
-            .setContentText("Gebetsruf läuft")
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .build()
+        val stopPendingIntent = PendingIntent.getBroadcast(
+            this,
+            0,
+            stopIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+            val notification = Notification.Builder(this, "azan_channel")
+        .setContentTitle("Azan")
+        .setContentText("Gebetsruf läuft")
+        .setSmallIcon(R.mipmap.ic_launcher)
+        .addAction(
+            Notification.Action.Builder(
+                null,
+                "STOP",
+                stopPendingIntent
+            ).build()
+        )
+        .setOngoing(true)
+        .build()
+
 
         startForeground(1, notification)
 

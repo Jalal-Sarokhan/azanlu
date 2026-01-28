@@ -8,12 +8,23 @@ import android.os.Build
 class AzanReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        val serviceIntent = Intent(context, AzanService::class.java)
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            context.startForegroundService(serviceIntent)
-        } else {
-            context.startService(serviceIntent)
-        }
+    // ❌ STOP von Notification
+    if (intent.action == ACTION_STOP) {
+        val stopIntent = Intent(context, AzanService::class.java)
+        stopIntent.action = ACTION_STOP
+        context.startService(stopIntent)
+        return
     }
+
+    // ▶️ NORMALER AZAN-START
+    val serviceIntent = Intent(context, AzanService::class.java)
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        context.startForegroundService(serviceIntent)
+    } else {
+        context.startService(serviceIntent)
+    }
+}
+
 }
